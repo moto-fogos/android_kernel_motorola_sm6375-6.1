@@ -1606,7 +1606,11 @@ static const struct msm_pingroup blair_groups[] = {
 };
 
 static const int blair_reserved_gpios[] = {
+#ifdef CONFIG_QUP0_SE2_AP
+	13, 14, 15, 16, -1
+#else
 	13, 14, 15, 16, 17, 45, 46, 48, 56, 57, -1
+#endif
 };
 
 static const struct msm_gpio_wakeirq_map blair_mpm_map[] = {
