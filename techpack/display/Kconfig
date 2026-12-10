@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config QTI_DISPLAY_HOLI
+	bool "Qualcomm SDE/DSI display driver (techpack/display) for holi/blair"
+	depends on DRM && ARCH_QCOM && !DRM_MSM
+	select DRM_KMS_HELPER
+	select DRM_MIPI_DSI
+	select SYNC_FILE
+	select QCOM_PANEL_EVENT_NOTIFIER
+	help
+	  Build the Qualcomm display-drivers techpack (msm_drm: SDE, DSI,
+	  DSI PLL, rotator) into the kernel with the holi/blair feature set
+	  from config/holidisp.conf. The driver keeps the msm_drm module name,
+	  so the msm_drm.dsi_display0= panel selection from ABL still applies.
