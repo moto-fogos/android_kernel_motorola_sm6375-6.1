@@ -1,5 +1,8 @@
 CONFIG_HANDLE_RX_REROUTE_ERR := y
 
+# /dev/wlan, the Wi-Fi HAL's driver state control (WIFI_DRIVER_STATE_CTRL_PARAM)
+CONFIG_WLAN_CTRL_NAME := wlan
+
 #Enable DP Bus Vote
 CONFIG_WLAN_FEATURE_DP_BUS_BANDWIDTH := y
 
