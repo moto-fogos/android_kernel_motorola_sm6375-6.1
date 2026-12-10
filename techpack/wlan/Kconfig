@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config QTI_WLAN_HOLI
+	bool "Integrated WCN WLAN (icnss2 + qcacld-3.0) for holi/blair"
+	depends on ARCH_QCOM
+	help
+	  Build the ICNSS2 platform drivers and the qcacld-3.0 WLAN host driver
+	  from techpack/wlan into the kernel.
+
+if QTI_WLAN_HOLI
+
+source "techpack/wlan/platform/icnss2/Kconfig"
+source "techpack/wlan/platform/cnss_genl/Kconfig"
+source "techpack/wlan/platform/cnss_prealloc/Kconfig"
+source "techpack/wlan/platform/cnss_utils/Kconfig"
+
+config QCA_CLD_WLAN
+	tristate "Qualcomm Atheros CLD WLAN module"
+	help
+	  Add support for the Qualcomm Atheros CLD WLAN host driver. Its feature
+	  flags come from configs/default_defconfig.
+
+endif
