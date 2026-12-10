@@ -286,7 +286,7 @@ endif
 
 ifeq ($(CONFIG_AW882XX_DRIVER_V1), y)
 	obj-y   += aw88261/
-else
+else ifeq ($(CONFIG_SND_SOC_AW882XX), y)
 	obj-y   += aw882xx/
 endif
 
