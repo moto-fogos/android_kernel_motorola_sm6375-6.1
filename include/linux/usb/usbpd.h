@@ -29,6 +29,8 @@ enum usbpd_svdm_cmd_type {
 #define USBPD_SVDM_EXIT_MODE		0x5
 #define USBPD_SVDM_ATTENTION		0x6
 
+#define PD_MAX_PDO_NUM			7
+
 /*
  * Implemented by client
  */
@@ -56,6 +58,14 @@ struct usbpd_svid_handler {
 	/* client should leave these blank; private members used by PD driver */
 	struct list_head entry;
 	bool discovered;
+};
+
+struct usbpd_pdo_info {
+	int pdo_pos;
+	int uv_max;
+	int uv_min;
+	int ua;
+	int type;
 };
 
 enum plug_orientation {
@@ -91,6 +101,11 @@ int usbpd_send_vdm(struct usbpd *pd, u32 vdm_hdr, const u32 *vdos,
 int usbpd_send_svdm(struct usbpd *pd, u16 svid, u8 cmd,
 		enum usbpd_svdm_cmd_type cmd_type, int obj_pos,
 		const u32 *vdos, int num_vdos);
+
+int usbpd_select_pdo(struct usbpd *pd, int pdo_pos, int uv, int ua);
+
+int usbpd_get_pdo_info(struct usbpd *pd, struct usbpd_pdo_info *pdo_info,
+		int length);
 
 /*
  * Get current status of CC pin orientation.
@@ -138,6 +153,18 @@ static inline enum plug_orientation usbpd_get_plug_orientation(struct usbpd *pd)
 }
 
 static inline void usbpd_vdm_in_suspend(struct usbpd *pd, bool in_suspend) { }
+
+static inline int usbpd_select_pdo(struct usbpd *pd, int pdo_pos,
+		int uv, int ua)
+{
+	return -ENODEV;
+}
+
+static inline int usbpd_get_pdo_info(struct usbpd *pd,
+		struct usbpd_pdo_info *pdo_info, int length)
+{
+	return -ENODEV;
+}
 #endif /* IS_ENABLED(CONFIG_USB_PD_POLICY) */
 
 /*
