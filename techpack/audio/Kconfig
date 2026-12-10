@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config QTI_AUDIO_HOLI
+	bool "Qualcomm APR audio driver (techpack/audio) for holi"
+	depends on SND_SOC && ARCH_QCOM && RPMSG && !QCOM_APR
+	select SND_SOC_COMPRESS
+	select SND_HWDEP
+	select REGMAP_MMIO
+	select REGMAP_I2C
+	help
+	  Build the Qualcomm APR/q6 audio-kernel techpack (APR over glink,
+	  q6 AFE/ASM/ADM/voice/LSM, ASoC platform and DAI drivers, bolero
+	  macros, soundwire, WCD937x/WCD938x and the holi machine driver)
+	  into the kernel with the holi feature set from
+	  config/holiauto.conf.
+
+if QTI_AUDIO_HOLI
+
+config SND_SOC_FS1815
+	tristate "FourSemi FS1815 SmartPA audio amplifier"
+	depends on I2C
+	default n
+	help
+	  Enable support for FourSemi FS1815 smart power amplifier.
+
+endif

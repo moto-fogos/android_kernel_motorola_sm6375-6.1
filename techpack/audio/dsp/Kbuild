@@ -253,6 +253,10 @@ CDEFINES +=	-DANI_LITTLE_BYTE_ENDIAN \
 		-Wall\
 		-D__linux__
 
+ifdef CONFIG_SND_SOC_FS1815
+CDEFINES +=	-DCONFIG_SND_SOC_FS1815
+endif
+
 KBUILD_CPPFLAGS += $(CDEFINES)
 
 # Currently, for versions of gcc which support it, the kernel Makefile

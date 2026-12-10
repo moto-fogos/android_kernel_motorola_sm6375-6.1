@@ -293,6 +293,10 @@ ifeq ($(CONFIG_SND_ENABLE_QCOM_PMIC_HAPTIC), y)
 CDEFINES +=	-DCONFIG_SND_ENABLE_QCOM_PMIC_HAPTIC
 endif
 
+ifdef CONFIG_SND_SOC_FS1815
+CDEFINES +=	-DCONFIG_SND_SOC_FS1815
+endif
+
 KBUILD_CPPFLAGS += $(CDEFINES)
 
 # Currently, for versions of gcc which support it, the kernel Makefile
