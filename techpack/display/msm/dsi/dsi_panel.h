@@ -83,6 +83,17 @@ enum dsi_panel_physical_type {
 	DSI_DISPLAY_PANEL_TYPE_MAX,
 };
 
+enum panel_idx {
+	MAIN_IDX = 0,
+	SEC_IDX,
+	PANEL_IDX_MAX,
+};
+
+enum touch_state {
+	TOUCH_DEEP_SLEEP_STATE = 0,
+	TOUCH_LOW_POWER_STATE,
+};
+
 struct dsi_dfps_capabilities {
 	enum dsi_dfps_type type;
 	u32 min_refresh_rate;
@@ -281,6 +292,8 @@ struct dsi_panel {
 	bool allow_phy_power_off;
 	bool reset_gpio_always_on;
 	bool calibration_enabled;
+	enum touch_state tp_state;
+	bool tp_state_check_enable;
 	atomic_t esd_recovery_pending;
 
 	bool panel_initialized;
@@ -440,4 +453,6 @@ int dsi_panel_create_cmd_packets(const char *data, u32 length, u32 count,
 void dsi_panel_destroy_cmd_packets(struct dsi_panel_cmd_set *set);
 
 void dsi_panel_dealloc_cmd_packets(struct dsi_panel_cmd_set *set);
+int touch_set_state(int state, int panel_idx);
+
 #endif /* _DSI_PANEL_H_ */

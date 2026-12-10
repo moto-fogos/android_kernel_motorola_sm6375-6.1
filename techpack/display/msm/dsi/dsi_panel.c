@@ -365,9 +365,37 @@ static int dsi_panel_set_pinctrl_state(struct dsi_panel *panel, bool enable)
 }
 
 
+static int touch_state[PANEL_IDX_MAX] = {0};
+
+int touch_set_state(int state, int panel_idx)
+{
+	if (panel_idx < 0 || panel_idx >= PANEL_IDX_MAX)
+		return -EINVAL;
+
+	touch_state[panel_idx] = state;
+	return 0;
+}
+EXPORT_SYMBOL_GPL(touch_set_state);
+
+static bool panel_power_is_always_on(struct dsi_panel *panel)
+{
+	int panel_idx = MAIN_IDX;
+
+	if (panel->type && !strcmp(panel->type, "secondary"))
+		panel_idx = SEC_IDX;
+
+	panel->tp_state = touch_state[panel_idx];
+	return panel->tp_state != TOUCH_DEEP_SLEEP_STATE;
+}
+
 static int dsi_panel_power_on(struct dsi_panel *panel)
 {
 	int rc = 0;
+
+	if (panel->tp_state_check_enable && panel->tp_state) {
+		DSI_INFO("[%s] power is always on\n", panel->name);
+		goto exit;
+	}
 
 	rc = dsi_pwr_enable_regulator(&panel->power_info, true);
 	if (rc) {
@@ -409,6 +437,11 @@ exit:
 static int dsi_panel_power_off(struct dsi_panel *panel)
 {
 	int rc = 0;
+
+	if (panel->tp_state_check_enable && panel_power_is_always_on(panel)) {
+		DSI_INFO("[%s] power is always on\n", panel->name);
+		return 0;
+	}
 
 	if (gpio_is_valid(panel->reset_config.disp_en_gpio))
 		gpio_set_value_cansleep(panel->reset_config.disp_en_gpio, 0);
@@ -2252,6 +2285,9 @@ static int dsi_panel_parse_misc_features(struct dsi_panel *panel)
 
 	panel->calibration_enabled = utils->read_bool(utils->data,
 			"qcom,mdss-dsi-panel-calibration-enabled");
+
+	panel->tp_state_check_enable = utils->read_bool(utils->data,
+			"qcom,tp_state_check_enable");
 
 	panel->spr_info.enable = false;
 	panel->spr_info.pack_type = MSM_DISPLAY_SPR_TYPE_MAX;
