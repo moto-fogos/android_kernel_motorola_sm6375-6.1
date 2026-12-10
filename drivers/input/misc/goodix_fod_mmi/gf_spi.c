@@ -103,7 +103,7 @@ static struct gf_key_map maps[] = {
 #endif
 };
 #ifdef MMI_RELAY_MODULE
-struct FPS_data {
+static struct FPS_data {
 	unsigned int enabled;
 	unsigned int state;
 	struct notifier_block   relay_notif;
@@ -164,7 +164,7 @@ static struct FPS_data *FPS_init(struct device *dev)
 	return mdata;
 }
 
-void FPS_notify(unsigned long stype, int state)
+static void FPS_notify(unsigned long stype, int state)
 {
 	struct FPS_data *mdata = fpsData;
 
