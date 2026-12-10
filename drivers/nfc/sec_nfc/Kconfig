@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config SEC_NFC
+	tristate "Samsung NFC driver"
+	depends on NFC
+	default n
+	help
+	  Say Y here if you have a Samsung NFC chip connected.
+
+if SEC_NFC
+
+config SEC_NFC_PRODUCT_N5
+	bool "Samsung NFC N5 product"
+	default y
+	help
+	  Enable Samsung NFC N5 family settings.
+
+config SEC_NFC_IF_I2C
+	bool "Samsung NFC I2C interface"
+	depends on I2C
+	default y
+	help
+	  Enable I2C interface for Samsung NFC chip.
+
+endif
