@@ -5090,6 +5090,9 @@ ccflags-$(CONFIG_WALT_GET_CPU_TAKEN_SUPPORT) += -DWALT_GET_CPU_TAKEN_SUPPORT
 ccflags-$(CONFIG_FEATURE_EPM) += -DFEATURE_EPM
 ccflags-$(CONFIG_WLAN_CHIPSET_LOG_MAX_SIZE) += -DWLAN_CHIPSET_LOG_MAX_SIZE=50
 
+# Flatten ccflags-y once so Make doesn't re-expand 32KB of recursive flags per object
+ccflags-y := $(ccflags-y)
+
 # Module information used by KBuild framework
 obj-$(CONFIG_QCA_CLD_WLAN) += $(MODNAME).o
 ifeq ($(CONFIG_WLAN_RESIDENT_DRIVER), y)
