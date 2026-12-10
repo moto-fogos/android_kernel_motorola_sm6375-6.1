@@ -1111,7 +1111,7 @@ int fsm_get_rstrim(fsm_dev_t *fsm_dev)
 	ret = fsm_reg_read(fsm_dev, reg_rstrim, &value);
 	fsm_access_key(fsm_dev, 0);
 	if (ret || value == 0) {
-		pr_warning("use default rs_trim value");
+		pr_warn("use default rs_trim value");
 		value = FSM_RS_TRIM_DEFAULT;
 	}
 	fsm_dev->rstrim = value;
@@ -1362,7 +1362,7 @@ void fsm_set_volume(int volume)
 	}
 	fsm_mutex_lock();
 	if (volume < 0 || volume > FSM_VOLUME_MAX) {
-		pr_warning("invalid volume: %d, default 0dB", volume);
+		pr_warn("invalid volume: %d, default 0dB", volume);
 		volume = FSM_VOLUME_MAX;
 	}
 	cfg->volume = volume;

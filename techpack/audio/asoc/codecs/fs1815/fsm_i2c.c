@@ -367,7 +367,7 @@ static void fsm_work_monitor(struct work_struct *work)
     //ret = fsm_dev_recover(fsm_dev);
     fsm_mutex_unlock();
     if (fsm_dev->rec_count >= 5) { // 5 time max
-        pr_addr(warning, "recover max time, stop it");
+        pr_addr(warn, "recover max time, stop it");
         return;
     }
     /* reschedule */
@@ -515,7 +515,6 @@ static int fsm_i2c_probe(struct i2c_client *i2c,
         fsm_regmap_i2c_deinit(fsm_dev->regmap);
 #endif
         gpio_set_value(fsm_dev->rst_gpio, 0);
-        devm_gpio_free(&i2c->dev, fsm_dev->rst_gpio);
         devm_kfree(&i2c->dev, fsm_dev);
         return ret;
     }
@@ -568,12 +567,6 @@ static void fsm_i2c_remove(struct i2c_client *i2c)
 
     fsm_remove(fsm_dev);
     fsm_vddd_off();
-    if (gpio_is_valid(fsm_dev->irq_gpio)) {
-        devm_gpio_free(&i2c->dev, fsm_dev->irq_gpio);
-    }
-    if (gpio_is_valid(fsm_dev->rst_gpio)) {
-        devm_gpio_free(&i2c->dev, fsm_dev->rst_gpio);
-    }
     devm_kfree(&i2c->dev, fsm_dev);
     dev_info(&i2c->dev, "i2c removed");
 }
