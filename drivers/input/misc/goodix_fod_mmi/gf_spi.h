@@ -174,6 +174,9 @@ struct gf_dev {
 	char fb_black;
 #if defined(CONFIG_GOODIX_DRM_PANEL_NOTIFICATIONS)
 	struct drm_panel *active_panel;
+	void *panel_cookie;
+	struct delayed_work panel_work;
+	int panel_retries;
 #endif
 };
 

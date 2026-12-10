@@ -56,6 +56,10 @@
 
 #if defined(CONFIG_GOODIX_DRM_PANEL_NOTIFICATIONS)
 #include <drm/drm_panel.h>
+#include <linux/soc/qcom/panel_event_notifier.h>
+#include <linux/workqueue.h>
+#define GF_PANEL_RETRY_MS	500
+#define GF_PANEL_RETRIES	120
 #endif
 
 #define VER_MAJOR   1
@@ -706,87 +710,129 @@ static const struct file_operations gf_fops = {
 };
 
 #if defined(CONFIG_GOODIX_DRM_PANEL_NOTIFICATIONS)
-static int drm_check_dt(struct gf_dev *gf_dev)
+static struct drm_panel *gf_find_panel(struct gf_dev *gf_dev)
 {
 	int i = 0;
 	int count = 0;
 	struct device *dev = &gf_dev->spi->dev;
 	struct device_node *np = dev->of_node;
 	struct device_node *node = NULL;
-	struct drm_panel *panel = NULL;
+	struct device_node *child = NULL;
+	struct drm_panel *panel = ERR_PTR(-ENODEV);
+
 	count = of_count_phandle_with_args(np, "panel", NULL);
-	if (count <= 0) {
-		pr_err(" %s : find drm_panel fail count = %d ", __func__, count);
-		return -ENODEV;
-	}
 	for (i = 0; i < count; i++) {
 		node = of_parse_phandle(np, "panel", i);
 		panel = of_drm_find_panel(node);
 		of_node_put(node);
+		if (!IS_ERR(panel))
+			return panel;
+	}
+	if (count > 0)
+		return panel;
+
+	node = of_find_node_by_name(NULL, "qcom,dsi-display-primary");
+	if (!node)
+		return ERR_PTR(-ENODEV);
+	np = of_parse_phandle(node, "qcom,mdp", 0);
+	of_node_put(node);
+	if (!np)
+		return ERR_PTR(-ENODEV);
+	for_each_child_of_node(np, child) {
+		panel = of_drm_find_panel(child);
 		if (!IS_ERR(panel)) {
-			pr_info(" %s : find drm_panel successfully ", __func__);
-			gf_dev->active_panel = panel;
-			return 0;
+			of_node_put(child);
+			break;
 		}
 	}
-	pr_err(" %s : can not find drm_panel ", __func__);
-	return -ENODEV;
+	of_node_put(np);
+	return panel;
 }
-#endif
 
+static void goodix_panel_event_cb(enum panel_event_notifier_tag tag,
+		struct panel_event_notification *notification, void *pvt_data)
+{
+	struct gf_dev *gf_dev = pvt_data;
+	char msg = 0;
+
+	if (!notification || !gf_dev)
+		return;
+
+	if (!notification->notif_data.early_trigger)
+		return;
+
+	switch (notification->notif_type) {
+	case DRM_PANEL_EVENT_BLANK:
+		gf_dev->fb_black = 1;
+		pr_debug("%s DRM_PANEL_EVENT_BLANK\n", __func__);
+#if defined(GF_NETLINK_ENABLE)
+		msg = GF_NET_EVENT_FB_BLACK;
+		sendnlmsg(&msg);
+#elif defined(GF_FASYNC)
+		if (gf_dev->async)
+			kill_fasync(&gf_dev->async, SIGIO, POLL_IN);
+#endif
+		break;
+
+	case DRM_PANEL_EVENT_UNBLANK:
+		pr_debug("%s DRM_PANEL_EVENT_UNBLANK\n", __func__);
+		gf_dev->fb_black = 0;
+#if defined(GF_NETLINK_ENABLE)
+		msg = GF_NET_EVENT_FB_UNBLACK;
+		sendnlmsg(&msg);
+#elif defined(GF_FASYNC)
+		if (gf_dev->async)
+			kill_fasync(&gf_dev->async, SIGIO, POLL_IN);
+#endif
+		break;
+
+	default:
+		break;
+	}
+}
+
+static void gf_panel_work(struct work_struct *work)
+{
+	struct gf_dev *gf_dev = container_of(to_delayed_work(work),
+			struct gf_dev, panel_work);
+	struct drm_panel *panel;
+	void *cookie;
+
+	panel = gf_find_panel(gf_dev);
+	if (PTR_ERR_OR_ZERO(panel) == -EPROBE_DEFER &&
+	    ++gf_dev->panel_retries < GF_PANEL_RETRIES) {
+		schedule_delayed_work(&gf_dev->panel_work,
+				msecs_to_jiffies(GF_PANEL_RETRY_MS));
+		return;
+	}
+	if (IS_ERR(panel)) {
+		pr_err("%s: can not find drm_panel %ld\n", __func__, PTR_ERR(panel));
+		return;
+	}
+
+	cookie = panel_event_notifier_register(PANEL_EVENT_NOTIFICATION_PRIMARY,
+			PANEL_EVENT_NOTIFIER_CLIENT_FINGERPRINT, panel,
+			goodix_panel_event_cb, gf_dev);
+	if (IS_ERR(cookie)) {
+		pr_err("%s: panel_event_notifier_register fail: %ld\n",
+				__func__, PTR_ERR(cookie));
+		return;
+	}
+	gf_dev->active_panel = panel;
+	gf_dev->panel_cookie = cookie;
+	pr_info("%s: registered panel event notifier\n", __func__);
+}
+#else
 static int goodix_fb_state_chg_callback(struct notifier_block *nb,
 		unsigned long val, void *data)
 {
-#if defined(CONFIG_GOODIX_DRM_PANEL_NOTIFICATIONS)
-	struct gf_dev *gf_dev;
-	struct drm_panel_notifier *evdata = data;
-	int blank;
-	char msg = 0;
-
-	if (val != DRM_PANEL_EARLY_EVENT_BLANK)
-		return 0;
-	pr_debug("[info] %s go to the goodix_fb_state_chg_callback value = %d\n",
-			__func__, (int)val);
-	gf_dev = container_of(nb, struct gf_dev, notifier);
-	if (evdata && evdata->data && val == DRM_PANEL_EARLY_EVENT_BLANK && gf_dev) {
-		blank = *(int *)(evdata->data);
-		switch (blank) {
-		case DRM_PANEL_BLANK_POWERDOWN:
-			gf_dev->fb_black = 1;
-			pr_debug("%s DRM_PANEL_BLANK_POWERDOWN\n", __func__);
-#if defined(GF_NETLINK_ENABLE)
-			msg = GF_NET_EVENT_FB_BLACK;
-			sendnlmsg(&msg);
-#elif defined(GF_FASYNC)
-			if (gf_dev->async)
-				kill_fasync(&gf_dev->async, SIGIO, POLL_IN);
-#endif
-			break;
-
-		case DRM_PANEL_BLANK_UNBLANK:
-			pr_debug("%s DRM_PANEL_BLANK_UNBLANK\n", __func__);
-			gf_dev->fb_black = 0;
-#if defined(GF_NETLINK_ENABLE)
-			msg = GF_NET_EVENT_FB_UNBLACK;
-			sendnlmsg(&msg);
-#elif defined(GF_FASYNC)
-			if (gf_dev->async)
-				kill_fasync(&gf_dev->async, SIGIO, POLL_IN);
-#endif
-			break;
-
-		default:
-			pr_debug("%s defalut\n", __func__);
-			break;
-		}
-	}
-#endif
 	return NOTIFY_OK;
 }
 
 static struct notifier_block goodix_noti_block = {
 	.notifier_call = goodix_fb_state_chg_callback,
 };
+#endif
 
 static struct class *gf_class;
 #if defined(USE_SPI_BUS)
@@ -876,17 +922,14 @@ static int gf_probe(struct platform_device *pdev)
 	spi_clock_set(gf_dev, 1000000);
 #endif
 
-	gf_dev->notifier = goodix_noti_block;
 #if defined(CONFIG_GOODIX_DRM_PANEL_NOTIFICATIONS)
 	gf_dev->active_panel = NULL;
-	status = drm_check_dt(gf_dev);
-	if (status >= 0) {
-		status = drm_panel_notifier_register(gf_dev->active_panel, &gf_dev->notifier);
-		pr_info("gf_probe drm_panel_notifier_register: status = %d\n", status);
-	} else {
-		pr_info("gf_probe drm_panel is NULL:  = %d\n", status);
-	}
+	gf_dev->panel_cookie = NULL;
+	gf_dev->panel_retries = 0;
+	INIT_DELAYED_WORK(&gf_dev->panel_work, gf_panel_work);
+	schedule_delayed_work(&gf_dev->panel_work, 0);
 #else
+	gf_dev->notifier = goodix_noti_block;
 	fb_register_client(&gf_dev->notifier);
 #endif
 	gf_dev->irq = gf_irq_num(gf_dev);
@@ -974,9 +1017,10 @@ static int gf_remove(struct platform_device *pdev)
 	if (gf_dev->users == 0)
 		gf_cleanup(gf_dev);
 #if defined(CONFIG_GOODIX_DRM_PANEL_NOTIFICATIONS)
-	if (gf_dev->active_panel)
-	{
-		drm_panel_notifier_unregister(gf_dev->active_panel, &gf_dev->notifier);
+	cancel_delayed_work_sync(&gf_dev->panel_work);
+	if (gf_dev->panel_cookie) {
+		panel_event_notifier_unregister(gf_dev->panel_cookie);
+		gf_dev->panel_cookie = NULL;
 		gf_dev->active_panel = NULL;
 	}
 #else
