@@ -1,3 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config QTI_CAMERA_HOLI
+	bool "Qualcomm Spectra camera driver (techpack/camera) for holi"
+	depends on ARCH_QCOM && MEDIA_CONTROLLER && VIDEO_V4L2_SUBDEV_API
+	depends on QCOM_DMABUF_HEAPS && QCOM_IOMMU_UTIL
+	help
+	  Build the Qualcomm camera-kernel techpack (CRM, sync, SMMU, CPAS,
+	  CDM, ISP/TFE/OPE, sensor modules) into the kernel with the
+	  holi/blair feature set from config/blair.mk.
+
+if QTI_CAMERA_HOLI
+
 config AF_NOISE_ELIMINATION
 	bool "For elimnating AF resonance noise"
 	default n
@@ -46,6 +59,32 @@ config CAM_CTLE_ENABLE
 	default n
 	help
 	Enable it to slove signal interference.
+
+config CAMERA_FLASH_IIC_COMPATIBLE
+	bool "For camera flash I2C compatibility"
+	default n
+	help
+	  Enable I2C flash compatibility for Motorola camera modules.
+
+config MOT_DONGWOON_OIS_AF_DRIFT
+	bool "For Motorola Dongwoon OIS AF drift compensation"
+	default n
+	help
+	  Enable Dongwoon OIS AF drift compensation.
+
+config MOT_SECURE_CAMERA
+	bool "For Motorola secure camera support"
+	default n
+	help
+	  Enable Motorola secure camera CSIPHY handling.
+
+config MOT_SENSOR_PRE_POWERUP
+	bool "For Motorola camera sensor pre-powerup"
+	default n
+	help
+	  Enable Motorola camera sensor pre-powerup optimization.
+
+endif
 config SPECTRA_ISP
 	bool "enable camera ISP modele"
 	help
