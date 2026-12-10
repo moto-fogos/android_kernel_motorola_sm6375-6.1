@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config QTI_VIDEO_HOLI
+	bool "Qualcomm Technologies, Inc. holi video driver (msm_vidc)"
+	depends on ARCH_QCOM && VIDEO_DEV
+	select VIDEOBUF2_CORE
+	select VIDEOBUF2_V4L2
+	help
+	  Build the msm_vidc V4L2 driver for the ar50-lite video core on
+	  holi/blair (SM6375) into the kernel, as on the 5.4 fogos kernel.

@@ -97,6 +97,7 @@ obj-$(CONFIG_QTI_DATAIPA_LAHAINA) += techpack/dataipa/ techpack/datarmnet-ext/me
 obj-$(CONFIG_QTI_DATARMNET_LAHAINA) += techpack/datarmnet/core/
 obj-$(CONFIG_QTI_WLAN_HOLI) += techpack/wlan/
 obj-$(CONFIG_QTI_CAMERA_HOLI) += techpack/camera/
+obj-$(CONFIG_QTI_VIDEO_HOLI) += techpack/video/
 obj-$(CONFIG_QTI_AUDIO_HOLI) += techpack/audio/
 obj-$(CONFIG_SAMPLES)	+= samples/
 obj-$(CONFIG_NET)	+= net/
