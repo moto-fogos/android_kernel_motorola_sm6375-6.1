@@ -159,7 +159,9 @@
 /* #define CONFIG_CTS_TP_PROXIMITY */
 
 /* ESD protection */
+#ifndef CONFIG_CTS_ESD_PROTECTION
 #define CONFIG_CTS_ESD_PROTECTION
+#endif
 #ifdef CONFIG_CTS_ESD_PROTECTION
 #define CFG_CTS_ESD_PROTECTION_CHECK_PERIOD   (2 * HZ)
 #define CFG_CTS_ESD_FAILED_CONFIRM_CNT        3
@@ -182,7 +184,9 @@
  ****************************************************************************/
 
 #if IS_ENABLED(CONFIG_QCOM_PANEL_EVENT_NOTIFIER)
+#ifndef CONFIG_DRM_PANEL_EVENT_NOTIFICATIONS
 #define CONFIG_DRM_PANEL_EVENT_NOTIFICATIONS
+#endif
 #endif
 
 #define CONFIG_CTS_PM_FB_NOTIFIER
